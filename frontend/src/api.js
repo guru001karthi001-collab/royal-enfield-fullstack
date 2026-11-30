@@ -1,16 +1,16 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL:
+    import.meta.env.VITE_API_URL ||
+    "https://royal-enfield-backend-00tc.onrender.com/api",
 });
 
 api.interceptors.request.use((config) => {
   let savedUser = null;
 
   try {
-    savedUser = JSON.parse(
-      localStorage.getItem("user") || "null"
-    );
+    savedUser = JSON.parse(localStorage.getItem("user") || "null");
   } catch {
     localStorage.removeItem("user");
   }
