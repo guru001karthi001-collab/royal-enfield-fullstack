@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply m-0 bg-stone-50 font-sans text-neutral-900 antialiased;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+  ::selection {
+    @apply bg-red-200 text-neutral-950;
+  }
+}
+
+
+
+@keyframes heroText {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.logo-font {
+  font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+}
+
+
