@@ -47,7 +47,6 @@ export default function Admin() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
 
-
   const load = async () => {
     const [b, r] = await Promise.all([api.get("/bikes"), api.get("/bookings")]);
     setBikes(b.data);
@@ -388,26 +387,6 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* RIGHT SIDE - Add Motorcycle Form */}
-        {/* <form
-          className="rounded-3xl border border-black/5 bg-white p-6 shadow-sm sm:p-8"
-        >
-          {/* <div className="mb-6 flex items-center gap-3">
-            <span className="rounded-xl bg-red-50 p-3 text-red-700">
-              <Plus size={20} />
-            </span>
-
-            <div>
-              <h2 className="text-xl font-black">
-                {editing ? "Edit motorcycle" : "Add motorcycle"}
-              </h2>
-
-              <p className="text-xs text-neutral-500">
-                Enter accurate motorcycle details.
-              </p>
-            </div>
-          </div> */}
-
         {/* KEEP YOUR EXISTING FORM CONTENT HERE */}
         {/* </form> */}
       </div>
@@ -493,7 +472,7 @@ export default function Admin() {
             name="description"
             placeholder="Description"
             value={form.description}
-            onChange={change}
+            onChange={change} 
           />
         </div>
 
@@ -596,12 +575,6 @@ export default function Admin() {
                 setForm(empty);
                 setImageFile(null);
               }}
-              // onClick={() => {
-              //   setEditing(null);
-              //   setForm(empty);
-              //   setImageFile(null);
-              //   setImagePreview("");
-              // }}
               className="rounded-full border px-6 py-3 text-sm font-bold"
             >
               Cancel edit
@@ -610,52 +583,6 @@ export default function Admin() {
           <p className="self-center text-sm text-neutral-600">{message}</p>
         </div>
       </form>
-      {/* <section className="mt-9 rounded-3xl border border-black/5 bg-white p-6 shadow-sm sm:p-8">
-        <div className="mb-5 flex items-center gap-3">
-          <Bike className="text-red-700" />
-          <h2 className="text-xl font-black">Motorcycles ({bikes.length})</h2>
-        </div>
-        {bikes.length === 0 ? (
-          <p className="text-sm text-neutral-500">No motorcycles available.</p>
-        ) : (
-          <div className="divide-y divide-neutral-100">
-            {bikes.map((b) => (
-              <div
-                key={b._id}
-                className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
-              >
-                <div className="flex items-center gap-4">
-                  <img
-                    src={b.image}
-                    alt={b.name}
-                    className="h-14 w-20 rounded-lg object-cover"
-                  />
-                  <div>
-                    <p className="font-bold">{b.name}</p>
-                    <p className="mt-1 text-sm text-neutral-500">
-                      ₹{Number(b.price).toLocaleString("en-IN")} · {b.engine}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => edit(b)}
-                    className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold"
-                  >
-                    <Pencil size={14} /> Edit
-                  </button>
-                  <button
-                    onClick={() => remove(b._id)}
-                    className="inline-flex items-center gap-2 rounded-full border border-red-100 px-4 py-2 text-xs font-bold text-red-700"
-                  >
-                    <Trash2 size={14} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section> */}
       <section className="mt-9 rounded-3xl border border-black/5 bg-white p-6 shadow-sm sm:p-8">
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

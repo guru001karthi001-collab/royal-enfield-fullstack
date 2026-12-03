@@ -593,33 +593,6 @@ export default function Home() {
           </div>
 
           {/* Location Map */}
-          {/* <div>
-            <h4 className="text-sm font-extrabold uppercase tracking-[.2em] text-red-300">
-              Our Location
-            </h4>
-            <div className="mt-4 overflow-hidden rounded-xl border border-white/10">
-              <iframe
-                title="Showroom location"
-                src="https://www.google.com/maps?q=Dharmapuri,Tamil Nadu&output=embed"
-                width="100%"
-                height="180"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-            </div>
-            <a
-              href="https://www.google.com/maps/search/?api=1&query=Dharmapuri,Tamil Nadu"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-red-400 hover:text-red-300"
-            >
-              Get directions <ArrowRight size={15} />
-            </a>
-          </div> */}
-
-          {/* Location Map */}
           <div>
             <h4 className="text-sm font-extrabold uppercase tracking-[.2em] text-red-300">
               Our Location
@@ -628,46 +601,6 @@ export default function Home() {
             <p className="mt-4 text-sm leading-6 text-white/60">
               Visit our showroom and explore your favourite motorcycles.
             </p>
-
-            {/* <button
-              onClick={() => {
-                if (!navigator.geolocation) {
-                  alert("Location is not supported by your browser.");
-                  return;
-                }
-
-                // Open a new tab before requesting location permission
-                const mapWindow = window.open("about:blank", "_blank");
-
-                navigator.geolocation.getCurrentPosition(
-                  (position) => {
-                    const { latitude, longitude } = position.coords;
-
-                    const destination = "Dharmapuri, Tamil Nadu";
-
-                    const mapUrl = `https://www.google.com/maps/dir/?api=1&origin=${latitude},${longitude}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
-
-                    if (mapWindow) {
-                      mapWindow.location.href = mapUrl;
-                    }
-                  },
-                  () => {
-                    if (mapWindow) mapWindow.close();
-                    alert("Please allow location access to get directions.");
-                  },
-                  {
-                    enableHighAccuracy: true,
-                    timeout: 10000,
-                    maximumAge: 0,
-                  },
-                );
-              }}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-red-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-600"
-            >
-              <MapPin size={17} />
-              Get Directions
-              <ArrowRight size={15} />
-            </button> */}
 
             <button
               onClick={handleGetDirections}
