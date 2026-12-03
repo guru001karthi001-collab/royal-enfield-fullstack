@@ -22,6 +22,20 @@ export default function Home() {
   const [sort, setSort] = useState("featured");
   const [wishlist, setWishlist] = useState([]);
 
+  // Toast Notification State
+  const [toast, setToast] = useState(null);
+
+  // Automatically hide toast after 5 seconds
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = setTimeout(() => {
+      setToast(null);
+    }, 6000);
+
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   // Hero Slider Images
   const heroImages = [
     "https://images.unsplash.com/photo-1606458614419-598d5966c515?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
@@ -171,6 +185,7 @@ export default function Home() {
   };
 
   // Toggle Compare
+  // Toggle Compare
   const toggleCompare = (bike) => {
     setCompare((prev) => {
       const alreadySelected = prev.some((item) => item._id === bike._id);
@@ -180,7 +195,11 @@ export default function Home() {
       }
 
       if (prev.length >= 3) {
-        alert("You can compare a maximum of 3 motorcycles!");
+        setToast({
+          id: Date.now(),
+          message: "You can compare a maximum of 3 motorcycles!",
+        });
+
         return prev;
       }
 
@@ -190,6 +209,31 @@ export default function Home() {
 
   return (
     <>
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed right-5 top-24 z-[9999] animate-in slide-in-from-right duration-300">
+          <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-white px-5 py-4 shadow-2xl">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-700">
+              !
+            </div>
+
+            <div>
+              <p className="text-sm font-bold text-neutral-900">
+                Compare Limit Reached
+              </p>
+
+              <p className="mt-1 text-xs text-neutral-600">{toast.message}</p>
+            </div>
+
+            <button
+              onClick={() => setToast(null)}
+              className="ml-2 text-lg font-bold text-neutral-400 hover:text-red-700"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
       {/* HERO SECTION WITH AUTOMATIC IMAGE SLIDER */}
 
       <section className="isolate min-h-[610px] w-full max-w-full mt-20 overflow-hidden bg-neutral-950 text-white sm:min-h-[680px]">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bike, Plus, Trash2, Pencil, CalendarDays } from "lucide-react";
 import api from "../api";
 
@@ -11,6 +11,20 @@ const empty = {
   image: "",
   description: "",
   featured: false,
+  specifications: {
+    maxPower: "",
+    maxTorque: "",
+    transmission: "",
+    fuelTank: "",
+    brakes: "",
+    abs: "",
+    mileage: "",
+    weight: "",
+  },
+  featuresText: "",
+  colorsText: "",
+  galleryText: "",
+  includedItemsText: "",
 };
 const input =
   "w-full rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm outline-none focus:border-red-700";
@@ -22,11 +36,17 @@ export default function Admin() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Motorcycle search, filter and pagination
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("recent");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
 
-  const [users, setUsers] = useState([]);
-  const [roleBusy, setRoleBusy] = useState("");
 
   const load = async () => {
     const [b, r] = await Promise.all([api.get("/bikes"), api.get("/bookings")]);
@@ -40,6 +60,66 @@ export default function Admin() {
 
   // Dashboard statistics
   const totalBikes = bikes.length;
+
+  // Get unique motorcycle categories
+  const categories = [
+    "All",
+    ...new Set(bikes.map((bike) => bike.category).filter(Boolean)),
+  ];
+
+  // Search, filter and sort motorcycles
+  const filteredBikes = useMemo(() => {
+    let result = [...bikes];
+
+    // Search by motorcycle name
+    if (search.trim()) {
+      result = result.filter((bike) =>
+        bike.name.toLowerCase().includes(search.trim().toLowerCase()),
+      );
+    }
+
+    // Filter by category
+    if (categoryFilter !== "All") {
+      result = result.filter((bike) => bike.category === categoryFilter);
+    }
+
+    // Sorting
+    if (sortBy === "price-low") {
+      result.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (sortBy === "price-high") {
+      result.sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (sortBy === "name") {
+      result.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === "recent") {
+      result.sort(
+        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+      );
+    }
+
+    return result;
+  }, [bikes, search, categoryFilter, sortBy]);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredBikes.length / itemsPerPage);
+
+  const startIndex = (currentPage - 1) * itemsPerPage;
+
+  const paginatedBikes = filteredBikes.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, categoryFilter, sortBy, itemsPerPage]);
+
+  // Keep current page valid after deleting motorcycles
+  useEffect(() => {
+    setCurrentPage((previousPage) =>
+      Math.max(1, Math.min(previousPage, totalPages || 1)),
+    );
+  }, [totalPages]);
 
   const totalBookings = bookings.length;
 
@@ -72,6 +152,48 @@ export default function Admin() {
 
     try {
       const formData = new FormData();
+
+      formData.append("specifications", JSON.stringify(form.specifications));
+
+      formData.append(
+        "features",
+        JSON.stringify(
+          form.featuresText
+            .split("\n")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      );
+
+      formData.append(
+        "colors",
+        JSON.stringify(
+          form.colorsText
+            .split("\n")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      );
+
+      formData.append(
+        "gallery",
+        JSON.stringify(
+          form.galleryText
+            .split("\n")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      );
+
+      formData.append(
+        "includedItems",
+        JSON.stringify(
+          form.includedItemsText
+            .split("\n")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        ),
+      );
 
       formData.append("name", form.name);
       formData.append("category", form.category);
@@ -128,6 +250,22 @@ export default function Admin() {
       image: b.image,
       description: b.description || "",
       featured: !!b.featured,
+
+      specifications: {
+        maxPower: b.specifications?.maxPower || "",
+        maxTorque: b.specifications?.maxTorque || "",
+        transmission: b.specifications?.transmission || "",
+        fuelTank: b.specifications?.fuelTank || "",
+        brakes: b.specifications?.brakes || "",
+        abs: b.specifications?.abs || "",
+        mileage: b.specifications?.mileage || "",
+        weight: b.specifications?.weight || "",
+      },
+
+      featuresText: (b.features || []).join("\n"),
+      colorsText: (b.colors || []).join("\n"),
+      galleryText: (b.gallery || []).join("\n"),
+      includedItemsText: (b.includedItems || []).join("\n"),
     });
 
     window.scrollTo({
@@ -146,7 +284,6 @@ export default function Admin() {
   };
 
   const status = async (id, value) => {
-
     try {
       setMessage("Updating booking status...");
 
@@ -207,87 +344,49 @@ export default function Admin() {
           Manage motorcycles and customer test ride requests.
         </p>
       </div>
-      {/* Dashboard Statistics */}
-      {/* <div className="mb-9 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-neutral-500">Total Motorcycles</p>
-          <h2 className="mt-2 text-3xl font-black">{totalBikes}</h2>
-        </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-neutral-500">Total Bookings</p>
-          <h2 className="mt-2 text-3xl font-black">{totalBookings}</h2>
-        </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-neutral-500">Total Customers</p>
-          <h2 className="mt-2 text-3xl font-black">{totalCustomers}</h2>
-        </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-neutral-500">Pending Bookings</p>
-          <h2 className="mt-2 text-3xl font-black text-yellow-600">
-            {pendingBookings}
-          </h2>
-        </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-neutral-500">Confirmed Bookings</p>
-          <h2 className="mt-2 text-3xl font-black text-blue-600">
-            {confirmedBookings}
-          </h2>
-        </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-sm text-neutral-500">Completed Bookings</p>
-          <h2 className="mt-2 text-3xl font-black text-green-600">
-            {completedBookings}
-          </h2>
-        </div>
-      </div> */}
 
       {/* Dashboard Statistics + Add Motorcycle */}
       <div className="mb-9  grid-cols-2 gap-6 lg:grid-cols-2 lg:items-start">
         {/* LEFT SIDE - Dashboard Statistics */}
-          <h2 className="mb-4 text-xl font-black">Dashboard Overview</h2>
+        <h2 className="mb-4 text-xl font-black">Dashboard Overview</h2>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <p className="text-sm text-neutral-500">Total Motorcycles</p>
-              <h2 className="mt-2 text-3xl font-black">{totalBikes}</h2>
-            </div>
-
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <p className="text-sm text-neutral-500">Total Bookings</p>
-              <h2 className="mt-2 text-3xl font-black">{totalBookings}</h2>
-            </div>
-
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <p className="text-sm text-neutral-500">Total Customers</p>
-              <h2 className="mt-2 text-3xl font-black">{totalCustomers}</h2>
-            </div>
-
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <p className="text-sm text-neutral-500">Pending Bookings</p>
-              <h2 className="mt-2 text-3xl font-black text-yellow-600">
-                {pendingBookings}
-              </h2>
-            </div>
-
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <p className="text-sm text-neutral-500">Confirmed Bookings</p>
-              <h2 className="mt-2 text-3xl font-black text-blue-600">
-                {confirmedBookings}
-              </h2>
-            </div>
-
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
-              <p className="text-sm text-neutral-500">Completed Bookings</p>
-              <h2 className="mt-2 text-3xl font-black text-green-600">
-                {completedBookings}
-              </h2>
-            </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-neutral-500">Total Motorcycles</p>
+            <h2 className="mt-2 text-3xl font-black">{totalBikes}</h2>
           </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-neutral-500">Total Bookings</p>
+            <h2 className="mt-2 text-3xl font-black">{totalBookings}</h2>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-neutral-500">Total Customers</p>
+            <h2 className="mt-2 text-3xl font-black">{totalCustomers}</h2>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-neutral-500">Pending Bookings</p>
+            <h2 className="mt-2 text-3xl font-black text-yellow-600">
+              {pendingBookings}
+            </h2>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-neutral-500">Confirmed Bookings</p>
+            <h2 className="mt-2 text-3xl font-black text-blue-600">
+              {confirmedBookings}
+            </h2>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-neutral-500">Completed Bookings</p>
+            <h2 className="mt-2 text-3xl font-black text-green-600">
+              {completedBookings}
+            </h2>
+          </div>
+        </div>
 
         {/* RIGHT SIDE - Add Motorcycle Form */}
         {/* <form
@@ -511,7 +610,7 @@ export default function Admin() {
           <p className="self-center text-sm text-neutral-600">{message}</p>
         </div>
       </form>
-      <section className="mt-9 rounded-3xl border border-black/5 bg-white p-6 shadow-sm sm:p-8">
+      {/* <section className="mt-9 rounded-3xl border border-black/5 bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-5 flex items-center gap-3">
           <Bike className="text-red-700" />
           <h2 className="text-xl font-black">Motorcycles ({bikes.length})</h2>
@@ -556,7 +655,186 @@ export default function Admin() {
             ))}
           </div>
         )}
+      </section> */}
+      <section className="mt-9 rounded-3xl border border-black/5 bg-white p-6 shadow-sm sm:p-8">
+        {/* Header */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Bike className="text-red-700" />
+
+            <h2 className="text-xl font-black">
+              Manage Motorcycles ({bikes.length})
+            </h2>
+          </div>
+
+          <span className="rounded-full bg-red-50 px-4 py-2 text-xs font-bold text-red-700">
+            {filteredBikes.length} Results
+          </span>
+        </div>
+
+        {/* Search */}
+        <div className="mb-5">
+          <input
+            type="text"
+            placeholder="Search motorcycles by name..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className={input}
+          />
+        </div>
+
+        {/* Filters and Sorting */}
+        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+          {/* Category Filter */}
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className={input}
+          >
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {category === "All" ? "All Categories" : category}
+              </option>
+            ))}
+          </select>
+
+          {/* Sorting */}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className={input}
+          >
+            <option value="recent">Recently Added</option>
+            <option value="name">Name: A to Z</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+          </select>
+
+          {/* Items Per Page */}
+          <select
+            value={itemsPerPage}
+            onChange={(e) => setItemsPerPage(Number(e.target.value))}
+            className={input}
+          >
+            <option value={10}>Show 10</option>
+            <option value={20}>Show 20</option>
+            <option value={50}>Show 50</option>
+          </select>
+        </div>
+
+        {/* Motorcycle List */}
+        {filteredBikes.length === 0 ? (
+          <div className="py-12 text-center">
+            <Bike className="mx-auto mb-3 text-neutral-300" size={40} />
+
+            <p className="font-bold text-neutral-600">No motorcycles found.</p>
+
+            <p className="mt-1 text-sm text-neutral-400">
+              Try changing your search or filters.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-neutral-100">
+            {paginatedBikes.map((b) => (
+              <div
+                key={b._id}
+                className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
+              >
+                {/* Bike Details */}
+                <div className="flex items-center gap-4">
+                  <img
+                    src={b.image}
+                    alt={b.name}
+                    className="h-16 w-24 rounded-lg object-cover"
+                  />
+
+                  <div>
+                    <p className="font-bold">{b.name}</p>
+
+                    <p className="mt-1 text-sm text-neutral-500">
+                      ₹{Number(b.price).toLocaleString("en-IN")} · {b.engine}
+                    </p>
+
+                    <p className="mt-1 text-xs text-neutral-400">
+                      {b.category} · Stock: {b.stock}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => edit(b)}
+                    className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold"
+                  >
+                    <Pencil size={14} />
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => remove(b._id)}
+                    className="inline-flex items-center gap-2 rounded-full border border-red-100 px-4 py-2 text-xs font-bold text-red-700"
+                  >
+                    <Trash2 size={14} />
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination Footer */}
+        {filteredBikes.length > 0 && (
+          <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-neutral-100 pt-5 sm:flex-row">
+            <p className="text-sm text-neutral-500">
+              Showing {startIndex + 1} to{" "}
+              {Math.min(startIndex + itemsPerPage, filteredBikes.length)} of{" "}
+              {filteredBikes.length} motorcycles
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((page) => page - 1)}
+                className="rounded-lg border px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Previous
+              </button>
+
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                (page) => (
+                  <button
+                    type="button"
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    className={`h-9 min-w-9 rounded-lg px-3 text-sm font-bold ${
+                      currentPage === page
+                        ? "bg-red-700 text-white"
+                        : "border hover:bg-neutral-100"
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+
+              <button
+                type="button"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((page) => page + 1)}
+                className="rounded-lg border px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </section>
+
       <section className="mt-9 rounded-3xl border border-black/5 bg-white p-6 shadow-sm sm:p-8">
         <div className="mb-5 flex items-center gap-3">
           <CalendarDays className="text-red-700" />

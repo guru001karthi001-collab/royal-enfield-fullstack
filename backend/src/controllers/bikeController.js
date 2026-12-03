@@ -105,22 +105,91 @@ const uploadUrlToCloudinary = async (imageUrl) => {
   return uploadBufferToCloudinary(imageBuffer);
 };
 
+// Parse JSON fields sent through FormData
+const parseBikeFields = (body) => {
+  const parsed = { ...body };
+
+  const jsonFields = [
+    "specifications",
+    "features",
+    "colors",
+    "gallery",
+    "includedItems",
+  ];
+
+  for (const field of jsonFields) {
+    if (parsed[field] !== undefined) {
+      try {
+        parsed[field] =
+          typeof parsed[field] === "string"
+            ? JSON.parse(parsed[field])
+            : parsed[field];
+      } catch {
+        throw new Error(`Invalid ${field} format`);
+      }
+    }
+  }
+
+  return parsed;
+};
+
 // CREATE BIKE
+// export async function createBike(req, res, next) {
+//   try {
+//     let image = "";
+//     let imagePublicId = "";
+
+//     // Option 1: Local image upload
+//     if (req.file) {
+//       const result = await uploadToCloudinary(req.file);
+
+//       image = result.secure_url;
+//       imagePublicId = result.public_id;
+//     }
+
+//     // Option 2: Online image URL
+//     else if (req.body.image?.trim()) {
+//       const result = await uploadUrlToCloudinary(req.body.image.trim());
+
+//       image = result.secure_url;
+//       imagePublicId = result.public_id;
+//     }
+
+//     if (!image) {
+//       return res.status(400).json({
+//         message: "Please upload an image or provide an image URL",
+//       });
+//     }
+
+//     const bike = await Bike.create({
+//       ...req.body,
+//       image,
+//       imagePublicId,
+//       price: Number(req.body.price),
+//       featured: req.body.featured === true || req.body.featured === "true",
+//     });
+
+//     return res.status(201).json({
+//       message: "Bike added successfully",
+//       bike,
+//     });
+//   } catch (error) {
+//     console.error("Create bike error:", error.message);
+//     next(error);
+//   }
+// }
+
 export async function createBike(req, res, next) {
   try {
     let image = "";
     let imagePublicId = "";
 
-    // Option 1: Local image upload
     if (req.file) {
       const result = await uploadToCloudinary(req.file);
 
       image = result.secure_url;
       imagePublicId = result.public_id;
-    }
-
-    // Option 2: Online image URL
-    else if (req.body.image?.trim()) {
+    } else if (req.body.image?.trim()) {
       const result = await uploadUrlToCloudinary(req.body.image.trim());
 
       image = result.secure_url;
@@ -133,11 +202,14 @@ export async function createBike(req, res, next) {
       });
     }
 
+    const parsedFields = parseBikeFields(req.body);
+
     const bike = await Bike.create({
-      ...req.body,
+      ...parsedFields,
       image,
       imagePublicId,
       price: Number(req.body.price),
+      stock: Number(req.body.stock || 0),
       featured: req.body.featured === true || req.body.featured === "true",
     });
 
@@ -152,6 +224,79 @@ export async function createBike(req, res, next) {
 }
 
 // UPDATE BIKE
+// export async function updateBike(req, res, next) {
+//   try {
+//     const bike = await Bike.findById(req.params.id);
+
+//     if (!bike) {
+//       return res.status(404).json({
+//         message: "Bike not found",
+//       });
+//     }
+
+//     const updateData = {
+//       ...req.body,
+//     };
+
+//     if (req.body.price !== undefined) {
+//       updateData.price = Number(req.body.price);
+//     }
+
+//     if (req.body.featured !== undefined) {
+//       updateData.featured =
+//         req.body.featured === true || req.body.featured === "true";
+//     }
+
+//     let oldImagePublicId = "";
+
+//     // Option 1: New local image
+//     if (req.file) {
+//       const result = await uploadToCloudinary(req.file);
+
+//       updateData.image = result.secure_url;
+//       updateData.imagePublicId = result.public_id;
+
+//       oldImagePublicId = bike.imagePublicId;
+//     }
+
+//     // Option 2: New online image URL
+//     else if (req.body.image?.trim() && req.body.image.trim() !== bike.image) {
+//       const result = await uploadUrlToCloudinary(req.body.image.trim());
+
+//       updateData.image = result.secure_url;
+//       updateData.imagePublicId = result.public_id;
+
+//       oldImagePublicId = bike.imagePublicId;
+//     }
+
+//     const updatedBike = await Bike.findByIdAndUpdate(
+//       req.params.id,
+//       updateData,
+//       {
+//         new: true,
+//         runValidators: true,
+//       },
+//     );
+
+//     // Delete previous Cloudinary image after successful replacement
+//     if (oldImagePublicId) {
+//       try {
+//         await cloudinary.uploader.destroy(oldImagePublicId);
+//       } catch (error) {
+//         console.error("Old image deletion failed:", error.message);
+//       }
+//     }
+
+//     return res.json({
+//       message: "Bike updated successfully",
+//       bike: updatedBike,
+//     });
+//   } catch (error) {
+//     console.error("Update bike error:", error.message);
+//     next(error);
+//   }
+// }
+
 export async function updateBike(req, res, next) {
   try {
     const bike = await Bike.findById(req.params.id);
@@ -162,12 +307,14 @@ export async function updateBike(req, res, next) {
       });
     }
 
-    const updateData = {
-      ...req.body,
-    };
+    const updateData = parseBikeFields(req.body);
 
     if (req.body.price !== undefined) {
       updateData.price = Number(req.body.price);
+    }
+
+    if (req.body.stock !== undefined) {
+      updateData.stock = Number(req.body.stock);
     }
 
     if (req.body.featured !== undefined) {
@@ -177,7 +324,6 @@ export async function updateBike(req, res, next) {
 
     let oldImagePublicId = "";
 
-    // Option 1: New local image
     if (req.file) {
       const result = await uploadToCloudinary(req.file);
 
@@ -185,10 +331,7 @@ export async function updateBike(req, res, next) {
       updateData.imagePublicId = result.public_id;
 
       oldImagePublicId = bike.imagePublicId;
-    }
-
-    // Option 2: New online image URL
-    else if (req.body.image?.trim() && req.body.image.trim() !== bike.image) {
+    } else if (req.body.image?.trim() && req.body.image.trim() !== bike.image) {
       const result = await uploadUrlToCloudinary(req.body.image.trim());
 
       updateData.image = result.secure_url;
@@ -206,7 +349,6 @@ export async function updateBike(req, res, next) {
       },
     );
 
-    // Delete previous Cloudinary image after successful replacement
     if (oldImagePublicId) {
       try {
         await cloudinary.uploader.destroy(oldImagePublicId);
