@@ -1,22 +1,21 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL:
+    import.meta.env.VITE_API_URL ||
+    "http://localhost:5000/api",
 });
 
 api.interceptors.request.use((config) => {
   let savedUser = null;
 
   try {
-    savedUser = JSON.parse(
-      localStorage.getItem("user") || "null"
-    );
+    savedUser = JSON.parse(localStorage.getItem("user") || "null");
   } catch {
     localStorage.removeItem("user");
   }
 
-  const token =
-    savedUser?.token || localStorage.getItem("token");
+  const token = savedUser?.token || localStorage.getItem("token");
 
   if (token) {
     config.headers = config.headers || {};
