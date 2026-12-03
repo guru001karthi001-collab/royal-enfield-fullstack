@@ -22,6 +22,20 @@ export default function Home() {
   const [sort, setSort] = useState("featured");
   const [wishlist, setWishlist] = useState([]);
 
+  // Toast Notification State
+  const [toast, setToast] = useState(null);
+
+  // Automatically hide toast after 5 seconds
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = setTimeout(() => {
+      setToast(null);
+    }, 6000);
+
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   // Hero Slider Images
   const heroImages = [
     "https://images.unsplash.com/photo-1606458614419-598d5966c515?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
@@ -171,6 +185,7 @@ export default function Home() {
   };
 
   // Toggle Compare
+  // Toggle Compare
   const toggleCompare = (bike) => {
     setCompare((prev) => {
       const alreadySelected = prev.some((item) => item._id === bike._id);
@@ -180,7 +195,11 @@ export default function Home() {
       }
 
       if (prev.length >= 3) {
-        alert("You can compare a maximum of 3 motorcycles!");
+        setToast({
+          id: Date.now(),
+          message: "You can compare a maximum of 3 motorcycles!",
+        });
+
         return prev;
       }
 
@@ -190,6 +209,31 @@ export default function Home() {
 
   return (
     <>
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed right-5 top-24 z-[9999] animate-in slide-in-from-right duration-300">
+          <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-white px-5 py-4 shadow-2xl">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-700">
+              !
+            </div>
+
+            <div>
+              <p className="text-sm font-bold text-neutral-900">
+                Compare Limit Reached
+              </p>
+
+              <p className="mt-1 text-xs text-neutral-600">{toast.message}</p>
+            </div>
+
+            <button
+              onClick={() => setToast(null)}
+              className="ml-2 text-lg font-bold text-neutral-400 hover:text-red-700"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
       {/* HERO SECTION WITH AUTOMATIC IMAGE SLIDER */}
 
       <section className="isolate min-h-[610px] w-full max-w-full mt-20 overflow-hidden bg-neutral-950 text-white sm:min-h-[680px]">
@@ -549,33 +593,6 @@ export default function Home() {
           </div>
 
           {/* Location Map */}
-          {/* <div>
-            <h4 className="text-sm font-extrabold uppercase tracking-[.2em] text-red-300">
-              Our Location
-            </h4>
-            <div className="mt-4 overflow-hidden rounded-xl border border-white/10">
-              <iframe
-                title="Showroom location"
-                src="https://www.google.com/maps?q=Dharmapuri,Tamil Nadu&output=embed"
-                width="100%"
-                height="180"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-            </div>
-            <a
-              href="https://www.google.com/maps/search/?api=1&query=Dharmapuri,Tamil Nadu"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-red-400 hover:text-red-300"
-            >
-              Get directions <ArrowRight size={15} />
-            </a>
-          </div> */}
-
-          {/* Location Map */}
           <div>
             <h4 className="text-sm font-extrabold uppercase tracking-[.2em] text-red-300">
               Our Location
@@ -584,46 +601,6 @@ export default function Home() {
             <p className="mt-4 text-sm leading-6 text-white/60">
               Visit our showroom and explore your favourite motorcycles.
             </p>
-
-            {/* <button
-              onClick={() => {
-                if (!navigator.geolocation) {
-                  alert("Location is not supported by your browser.");
-                  return;
-                }
-
-                // Open a new tab before requesting location permission
-                const mapWindow = window.open("about:blank", "_blank");
-
-                navigator.geolocation.getCurrentPosition(
-                  (position) => {
-                    const { latitude, longitude } = position.coords;
-
-                    const destination = "Dharmapuri, Tamil Nadu";
-
-                    const mapUrl = `https://www.google.com/maps/dir/?api=1&origin=${latitude},${longitude}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
-
-                    if (mapWindow) {
-                      mapWindow.location.href = mapUrl;
-                    }
-                  },
-                  () => {
-                    if (mapWindow) mapWindow.close();
-                    alert("Please allow location access to get directions.");
-                  },
-                  {
-                    enableHighAccuracy: true,
-                    timeout: 10000,
-                    maximumAge: 0,
-                  },
-                );
-              }}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-red-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-600"
-            >
-              <MapPin size={17} />
-              Get Directions
-              <ArrowRight size={15} />
-            </button> */}
 
             <button
               onClick={handleGetDirections}

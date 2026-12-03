@@ -50,10 +50,46 @@ const bikeSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+
+    // Technical Specifications
+    specifications: {
+      maxPower: { type: String, default: "" },
+      maxTorque: { type: String, default: "" },
+      transmission: { type: String, default: "" },
+      fuelTank: { type: String, default: "" },
+      brakes: { type: String, default: "" },
+      abs: { type: String, default: "" },
+      mileage: { type: String, default: "" },
+      weight: { type: String, default: "" },
+    },
+
+    // Key Features
+    features: {
+      type: [String],
+      default: [],
+    },
+
+    // Available Colours
+    colors: {
+      type: [String],
+      default: [],
+    },
+
+    // Additional Bike Images (URLs)
+    gallery: {
+      type: [String],
+      default: [],
+    },
+
+    // What's Included
+    includedItems: {
+      type: [String],
+      default: [],
+    },
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 export default mongoose.model("Bike", bikeSchema);

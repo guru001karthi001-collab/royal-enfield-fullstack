@@ -13,6 +13,9 @@ A React + Tailwind CSS + Node.js/Express + MongoDB showroom demo. It is an indep
 - Admin role protection on backend routes, password hashing, request validation, Helmet and rate limiting.
 - Tailwind CSS styling throughout the frontend.
 
+
+## smpt mail function add it 
+
 ## Requirements
 
 - Node.js 18+ and npm
@@ -32,6 +35,35 @@ Edit `backend/.env`: set `MONGO_URI` and a unique random `JWT_SECRET` (at least 
 npm run seed-bikes
 npm run dev
 ```
+
+.env access for frontend ;
+VITE_API_URL=http://localhost:5000/api
+
+.env access for backend;
+PORT=5000
+
+MONGO_URI=mongodb://127.0.0.1:27017/royal_enfield_showroom
+
+JWT_SECRET=your_long_random_secret
+
+CLIENT_URL=http://localhost:5173,http://localhost:5174
+
+ADMIN_NAME=Showroom Admin
+ADMIN_EMAIL=admin@gmail.com
+ADMIN_PASSWORD=your_admin_password
+
+CLOUDINARY_CLOUD_NAME= hxz37wzk
+CLOUDINARY_API_KEY=238537172115874
+CLOUDINARY_API_SECRET=fzhuGevILl72JJMopsmlglMMpdk
+
+
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=karthiklogu49@gmail.com
+SMTP_PASS=bccn xphs pllp aahh
+
+
 
 Backend health check: `http://localhost:5000/api/health`
 
@@ -78,4 +110,6 @@ Open the Vite URL, normally `http://localhost:5173`.
 - Password reset email/OTP, production deployment, HTTPS, MongoDB backups, audit logging and formal privacy/terms pages should be added before real customer use.
 - Demo bike prices and sample descriptions are placeholders. Verify current model details and pricing with an authorised showroom before publishing.
 - Configure `CLIENT_URL` and `VITE_API_URL` for your deployed frontend/backend domains before deployment.
+
+
 
