@@ -11,7 +11,7 @@ const makeSession = (user, token) => ({
   profileImage: user?.profileImage || "",
   token,
 });
-  
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -56,6 +56,7 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // SAVE LOGIN SESSION
   const saveSession = (data) => {
     if (!data?.token || !data?.user) {
       throw new Error("User or token missing from server response");
@@ -71,15 +72,13 @@ export function AuthProvider({ children }) {
     return session;
   };
 
+  // UPDATE USER SESSION
   const updateUserSession = (userData) => {
     if (!user?.token) {
       throw new Error("Please login again");
     }
 
-    const updatedSession = makeSession(
-      { ...user, ...userData },
-      user.token
-    );
+    const updatedSession = makeSession({ ...user, ...userData }, user.token);
 
     localStorage.setItem("user", JSON.stringify(updatedSession));
     setUser(updatedSession);
@@ -87,15 +86,21 @@ export function AuthProvider({ children }) {
     return updatedSession;
   };
 
+  // LOGIN
   const login = async (form) => {
     const { data } = await api.post("/auth/login", form);
+
     saveSession(data);
+
     return data;
   };
 
+  // SIGNUP
   const signup = async (form) => {
     const { data } = await api.post("/auth/signup", form);
+
     saveSession(data);
+
     return data;
   };
 
@@ -115,9 +120,10 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  // UPDATE PROFILE IMAGE
+  // UPLOAD / CHANGE PROFILE IMAGE
   const updateProfileImage = async (file) => {
     const formData = new FormData();
+
     formData.append("image", file);
 
     const { data } = await api.put("/auth/profile-image", formData);
@@ -131,15 +137,31 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  // CHANGE PASSWORD
-  const changePassword = async (form) => {
-    const { data } = await api.put("/auth/change-password", form);
+  // REMOVE PROFILE IMAGE
+  const removeProfileImage = async () => {
+    const { data } = await api.delete("/auth/profile-image");
+
+    if (!data?.user) {
+      throw new Error("Invalid server response");
+    }
+
+    updateUserSession(data.user);
+
     return data;
   };
 
+  // CHANGE PASSWORD
+  const changePassword = async (form) => {
+    const { data } = await api.put("/auth/change-password", form);
+
+    return data;
+  };
+
+  // LOGOUT
   const logout = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+
     setUser(null);
   };
 
@@ -153,6 +175,7 @@ export function AuthProvider({ children }) {
         logout,
         updateProfile,
         updateProfileImage,
+        removeProfileImage,
         changePassword,
       }}
     >

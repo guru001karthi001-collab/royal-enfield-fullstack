@@ -36,6 +36,8 @@ export default function Admin() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [confirmBike, setConfirmBike] = useState(null);
+  const [deletingBike, setDeletingBike] = useState("");
   // Motorcycle search, filter and pagination
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
@@ -273,12 +275,22 @@ export default function Admin() {
     });
   };
   const remove = async (id) => {
-    if (!window.confirm("Delete this motorcycle?")) return;
     try {
+      setDeletingBike(id);
+      setMessage("");
+
       await api.delete(`/bikes/${id}`);
+
+      setConfirmBike(null);
+      setMessage("Motorcycle deleted successfully.");
+
       await load();
-    } catch {
-      setMessage("Delete failed");
+    } catch (error) {
+      setMessage(
+        error.response?.data?.message || "Could not delete motorcycle",
+      );
+    } finally {
+      setDeletingBike("");
     }
   };
 
@@ -472,7 +484,7 @@ export default function Admin() {
             name="description"
             placeholder="Description"
             value={form.description}
-            onChange={change} 
+            onChange={change}
           />
         </div>
 
@@ -701,8 +713,8 @@ export default function Admin() {
 
                   <button
                     type="button"
-                    onClick={() => remove(b._id)}
-                    className="inline-flex items-center gap-2 rounded-full border border-red-100 px-4 py-2 text-xs font-bold text-red-700"
+                    onClick={() => setConfirmBike(b)}
+                    className="inline-flex items-center gap-2 rounded-full border border-red-100 px-4 py-2 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white"
                   >
                     <Trash2 size={14} />
                     Delete
@@ -710,6 +722,60 @@ export default function Admin() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* DELETE MOTORCYCLE CONFIRMATION */}
+        {confirmBike && (
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4"
+            onClick={() => {
+              if (!deletingBike) setConfirmBike(null);
+            }}
+          >
+            <div
+              className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Icon */}
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <Trash2 size={28} />
+              </div>
+
+              {/* Message */}
+              <h2 className="mt-4 text-center text-xl font-black text-neutral-900">
+                Delete Motorcycle?
+              </h2>
+
+              <p className="mt-2 text-center text-sm text-neutral-500">
+                Are you sure you want to delete{" "}
+                <span className="font-bold text-neutral-900">
+                  {confirmBike.name}
+                </span>
+                ? This action cannot be undone.
+              </p>
+
+              {/* Buttons */}
+              <div className="mt-6 flex justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => remove(confirmBike._id)}
+                  disabled={!!deletingBike}
+                  className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                >
+                  {deletingBike ? "Deleting..." : "Yes, Delete"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmBike(null)}
+                  disabled={!!deletingBike}
+                  className="rounded-lg border border-neutral-300 px-5 py-2.5 text-sm font-bold text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50"
+                >
+                  No, Cancel
+                </button>
+              </div>
+            </div>
           </div>
         )}
 

@@ -17,7 +17,7 @@ const uploadBufferToCloudinary = (buffer) => {
       (error, result) => {
         if (error) return reject(error);
         resolve(result);
-      }
+      },
     );
 
     Readable.from(buffer).pipe(stream);
@@ -119,10 +119,7 @@ export async function updateProfile(req, res, next) {
       });
     }
 
-    if (
-      typeof email !== "string" ||
-      !/^\S+@\S+\.\S+$/.test(email.trim())
-    ) {
+    if (typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email.trim())) {
       return res.status(400).json({
         message: "Please enter a valid email address",
       });
@@ -152,7 +149,7 @@ export async function updateProfile(req, res, next) {
       {
         new: true,
         runValidators: true,
-      }
+      },
     );
 
     if (!updatedUser) {
@@ -173,6 +170,8 @@ export async function updateProfile(req, res, next) {
 
 // UPLOAD / UPDATE PROFILE IMAGE
 export async function uploadProfileImage(req, res, next) {
+  let uploadedPublicId = null;
+
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -182,6 +181,8 @@ export async function uploadProfileImage(req, res, next) {
 
     // Upload new image first
     const result = await uploadBufferToCloudinary(req.file.buffer);
+
+    uploadedPublicId = result.public_id;
 
     // Update user document
     const updatedUser = await User.findByIdAndUpdate(
@@ -194,11 +195,10 @@ export async function uploadProfileImage(req, res, next) {
       },
       {
         new: true,
-      }
+      },
     );
 
     if (!updatedUser) {
-      // Remove uploaded image if user no longer exists
       await cloudinary.uploader.destroy(result.public_id);
 
       return res.status(404).json({
@@ -212,9 +212,7 @@ export async function uploadProfileImage(req, res, next) {
       req.user.profileImagePublicId !== result.public_id
     ) {
       try {
-        await cloudinary.uploader.destroy(
-          req.user.profileImagePublicId
-        );
+        await cloudinary.uploader.destroy(req.user.profileImagePublicId);
       } catch (deleteError) {
         console.error("Old profile image deletion failed:", deleteError);
       }
@@ -224,6 +222,62 @@ export async function uploadProfileImage(req, res, next) {
       success: true,
       message: "Profile picture updated successfully",
       user: getUserData(updatedUser),
+    });
+  } catch (error) {
+    // Clean up newly uploaded image if database update fails
+    if (uploadedPublicId) {
+      try {
+        await cloudinary.uploader.destroy(uploadedPublicId);
+      } catch (deleteError) {
+        console.error("New profile image cleanup failed:", deleteError);
+      }
+    }
+
+    next(error);
+  }
+}
+
+// REMOVE PROFILE IMAGE
+export async function removeProfileImage(req, res, next) {
+  try {
+    // Find the logged-in user
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    // Check whether a profile image exists
+    if (!user.profileImage && !user.profileImagePublicId) {
+      return res.status(400).json({
+        message: "No profile photo available to remove",
+      });
+    }
+
+    // Store old Cloudinary public ID
+    const oldPublicId = user.profileImagePublicId;
+
+    // First remove image details from MongoDB
+    user.profileImage = "";
+    user.profileImagePublicId = "";
+
+    await user.save();
+
+    // Delete old image from Cloudinary after successful database update
+    if (oldPublicId) {
+      try {
+        await cloudinary.uploader.destroy(oldPublicId);
+      } catch (deleteError) {
+        console.error("Cloudinary profile image deletion failed:", deleteError);
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile photo removed successfully!",
+      user: getUserData(user),
     });
   } catch (error) {
     next(error);
@@ -257,7 +311,7 @@ export async function changePassword(req, res, next) {
 
     const isPasswordCorrect = await bcrypt.compare(
       currentPassword,
-      user.password
+      user.password,
     );
 
     if (!isPasswordCorrect) {

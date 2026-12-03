@@ -157,17 +157,61 @@ export default function Dashboard() {
           </span>
         </div>
 
-        {/* {error && (
-          <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
+        {/* REMOVE BOOKING CONFIRMATION */}
+        {confirmBooking && (
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4"
+            onClick={() => {
+              if (!removing) setConfirmBooking(null);
+            }}
+          >
+            <div
+              className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Icon */}
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <Trash2 size={28} />
+              </div>
 
-        {message && (
-          <p className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-700">
-            {message}
-          </p>
-        )} */}
+              {/* Message */}
+              <h2 className="mt-4 text-center text-xl font-black text-neutral-900">
+                Remove Booking?
+              </h2>
+
+              <p className="mt-2 text-center text-sm text-neutral-500">
+                Are you sure you want to remove your test ride booking for{" "}
+                <span className="font-bold text-neutral-900">
+                  {confirmBooking.bike?.name || "this motorcycle"}
+                </span>
+                ?
+              </p>
+
+              {/* Buttons */}
+              <div className="mt-6 flex justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => removeBooking(confirmBooking._id)}
+                  disabled={removing === confirmBooking._id}
+                  className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                >
+                  {removing === confirmBooking._id
+                    ? "Removing..."
+                    : "Yes, Delete"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmBooking(null)}
+                  disabled={removing === confirmBooking._id}
+                  className="rounded-lg border border-neutral-300 px-5 py-2.5 text-sm font-bold text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50"
+                >
+                  No, Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <p className="mt-5 text-sm text-neutral-500">
@@ -230,12 +274,11 @@ export default function Dashboard() {
                   <button
                     type="button"
                     disabled={removing === b._id}
-                    onClick={() => removeBooking(b._id)}
+                    onClick={() => setConfirmBooking(b)}
                     className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Trash2 size={15} />
-
-                    {removing === b._id ? "Removing..." : "Remove Booking"}
+                    Remove Booking
                   </button>
                 </div>
               </div>

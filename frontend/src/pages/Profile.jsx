@@ -9,17 +9,27 @@ import {
   X,
   Camera,
   LockKeyhole,
+  Trash2,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 
 export default function Profile() {
-  const { user, updateProfile, updateProfileImage, changePassword } = useAuth();
+  const {
+    user,
+    updateProfile,
+    updateProfileImage,
+    removeProfileImage,
+    changePassword,
+  } = useAuth();
 
   const fileInputRef = useRef(null);
 
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const [showFullImage, setShowFullImage] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -72,6 +82,29 @@ export default function Profile() {
       [name]: value,
     }));
   };
+
+  // TOAST NOTIFICATION
+  const showToast = (message, type = "success") => {
+    setToast({
+      show: true,
+      message,
+      type,
+    });
+  };
+
+  useEffect(() => {
+    if (!toast.show) return;
+
+    const timer = setTimeout(() => {
+      setToast({
+        show: false,
+        message: "",
+        type: "success",
+      });
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   // EDIT PROFILE
   const handleEdit = () => {
@@ -140,20 +173,20 @@ export default function Profile() {
     }
   };
 
-  // UPLOAD PROFILE IMAGE
+  // UPLOAD / CHANGE PROFILE IMAGE
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
 
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image");
+      showToast("Please select a valid image", "error");
       e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image size must be less than 5 MB");
+      showToast("Image size must be less than 5 MB", "error");
       e.target.value = "";
       return;
     }
@@ -164,41 +197,60 @@ export default function Profile() {
 
     try {
       const response = await updateProfileImage(file);
+
       showToast(
         response.message || "Profile image updated successfully!",
         "success",
       );
     } catch (err) {
-      setError(
+      showToast(
         err.response?.data?.message || err.message || "Image upload failed",
+        "error",
       );
     } finally {
       setImageLoading(false);
       e.target.value = "";
     }
   };
-  //TOAST ADD IT
-  const showToast = (message, type = "success") => {
-    setToast({
-      show: true,
-      message,
-      type,
-    });
+
+  // REMOVE PROFILE IMAGE
+  const handleRemoveImage = async () => {
+    try {
+      setImageLoading(true);
+
+      await removeProfileImage();
+
+      setShowDeleteConfirm(false);
+      setShowFullImage(false);
+
+      showToast("Profile photo removed successfully!", "success");
+
+      return true;
+    } catch (error) {
+      showToast(
+        error.response?.data?.message || "Failed to remove profile photo",
+        "error",
+      );
+
+      return false;
+    } finally {
+      setImageLoading(false);
+    }
   };
 
   useEffect(() => {
-    if (!toast.show) return;
+    const handleEscape = (e) => {
+      if (e.key === "Escape") {
+        setShowFullImage(false);
+      }
+    };
 
-    const timer = setTimeout(() => {
-      setToast({
-        show: false,
-        message: "",
-        type: "success",
-      });
-    }, 3000);
+    window.addEventListener("keydown", handleEscape);
 
-    return () => clearTimeout(timer);
-  }, [toast]);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   // CHANGE PASSWORD
   const handlePasswordSubmit = async (e) => {
@@ -208,12 +260,12 @@ export default function Profile() {
     setError("");
 
     if (passwordData.newPassword.length < 6) {
-      setError("New password must contain at least 6 characters");
+      showToast("New password must contain at least 6 characters", "error");
       return;
     }
 
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setError("New passwords do not match");
+      showToast("New passwords do not match", "error");
       return;
     }
 
@@ -225,7 +277,11 @@ export default function Profile() {
         newPassword: passwordData.newPassword,
       });
 
-      showToast(response.message, "success");
+      showToast(
+        response.message || "Password changed successfully!",
+        "success",
+      );
+
       setPasswordData({
         currentPassword: "",
         newPassword: "",
@@ -234,8 +290,9 @@ export default function Profile() {
 
       setIsChangingPassword(false);
     } catch (err) {
-      setError(
+      showToast(
         err.response?.data?.message || err.message || "Password change failed",
+        "error",
       );
     } finally {
       setLoading(false);
@@ -243,9 +300,8 @@ export default function Profile() {
   };
 
   return (
-    <div className=" min-h-screen bg-gray-100 px-20 py-10">
-        {/* <h1 className="max-w-3xl"></h1> */}
-      <div className="mx-auto">   
+    <div className="min-h-screen bg-gray-100 px-20 py-10">
+      <div className="mx-auto">
         {/* PAGE HEADING */}
         <div className="mb-8">
           <h1 className="text-3xl font-black text-gray-900">My Profile</h1>
@@ -259,11 +315,14 @@ export default function Profile() {
           {/* PROFILE HEADER */}
           <div className="mb-8 flex flex-wrap items-center gap-5 border-b pb-6">
             <div className="relative">
+              {/* PROFILE IMAGE */}
               {user?.profileImage ? (
                 <img
                   src={user.profileImage}
                   alt="Profile"
-                  className="h-24 w-24 rounded-full border-4 border-red-100 object-cover"
+                  onClick={() => setShowFullImage(true)}
+                  className="h-24 w-24 cursor-pointer rounded-full border-4 border-red-100 object-cover transition duration-300 hover:scale-105 hover:shadow-lg"
+                  title="Click to view full image"
                 />
               ) : (
                 <div className="flex h-24 w-24 items-center justify-center rounded-full bg-red-100 text-red-700">
@@ -271,6 +330,7 @@ export default function Profile() {
                 </div>
               )}
 
+              {/* CHANGE PHOTO BUTTON */}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -281,6 +341,7 @@ export default function Profile() {
                 <Camera size={18} />
               </button>
 
+              {/* FILE INPUT */}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -289,6 +350,95 @@ export default function Profile() {
                 className="hidden"
               />
             </div>
+
+            {/* FULL SIZE PROFILE IMAGE MODAL */}
+
+            {/* FULL SIZE PROFILE IMAGE MODAL */}
+            {showFullImage && user?.profileImage && (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+                onClick={() => {
+                  setShowFullImage(false);
+                  setShowDeleteConfirm(false);
+                }}
+              >
+                <div
+                  className="relative flex w-full max-w-2xl flex-col items-center rounded-2xl bg-white p-5 shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* CLOSE BUTTON */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowFullImage(false);
+                      setShowDeleteConfirm(false);
+                    }}
+                    className="absolute right-4 top-4 z-10 rounded-full bg-gray-900 p-2 text-white hover:bg-red-600"
+                  >
+                    <X size={24} />
+                  </button>
+
+                  {/* LARGE PROFILE IMAGE */}
+                  <img
+                    src={user.profileImage}
+                    alt="Profile"
+                    className="h-[65vh] w-full rounded-xl object-contain"
+                  />
+
+                  {/* REMOVE PHOTO BUTTON */}
+                  {!showDeleteConfirm && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(true)}
+                      className="mt-5 flex items-center gap-2 rounded-lg bg-red-600 px-7 py-3 font-semibold text-white transition hover:bg-red-700"
+                    >
+                      <Trash2 size={19} />
+                      Remove Photo
+                    </button>
+                  )}
+
+                  {/* CUSTOM DELETE CONFIRMATION CARD */}
+                  {showDeleteConfirm && (
+                    <div className="mt-5 w-full max-w-md rounded-xl border border-gray-200 bg-gray-50 p-5 text-center shadow-sm">
+                      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600">
+                        <Trash2 size={24} />
+                      </div>
+
+                      <h3 className="text-lg font-bold text-gray-900">
+                        Delete Profile Photo?
+                      </h3>
+
+                      <p className="mt-2 text-sm text-gray-600">
+                        Are you sure you want to delete your profile photo? You
+                        cannot undo this action.
+                      </p>
+
+                      <div className="mt-5 flex justify-center gap-3">
+                        {/* YES DELETE */}
+                        <button
+                          type="button"
+                          onClick={handleRemoveImage}
+                          disabled={imageLoading}
+                          className="rounded-lg bg-red-600 px-6 py-2.5 font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                        >
+                          {imageLoading ? "Deleting..." : "Yes, Delete"}
+                        </button>
+
+                        {/* NO CANCEL */}
+                        <button
+                          type="button"
+                          onClick={() => setShowDeleteConfirm(false)}
+                          disabled={imageLoading}
+                          className="rounded-lg border border-gray-300 bg-white px-6 py-2.5 font-semibold text-gray-700 transition hover:bg-gray-100"
+                        >
+                          No, Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div>
               <h2 className="text-2xl font-bold text-gray-900">
@@ -302,7 +452,7 @@ export default function Profile() {
               </p>
 
               {imageLoading && (
-                <p className="mt-2 text-sm text-red-700">Uploading image...</p>
+                <p className="mt-2 text-sm text-red-700">Processing image...</p>
               )}
             </div>
           </div>
@@ -333,7 +483,7 @@ export default function Profile() {
                 <User className="text-red-700" size={22} />
 
                 <div className="flex-1">
-                  <p className="mb-2  text-gray-500">Full Name</p>
+                  <p className="mb-2 text-gray-500">Full Name</p>
 
                   {isEditing ? (
                     <input
@@ -344,7 +494,7 @@ export default function Profile() {
                       required
                       minLength={2}
                       placeholder="Enter your full name"
-                      className="w-[500px] rounded-lg border border-gray-300 bg-white px-4 py-3  text-gray-900 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                      className="w-[500px] rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
                     />
                   ) : (
                     <p className="font-semibold text-gray-900">
@@ -355,7 +505,7 @@ export default function Profile() {
               </div>
 
               {/* EMAIL */}
-              <div className="flex items-center gap-4 rounded-x p-5">
+              <div className="flex items-center gap-4 rounded-xl p-5">
                 <Mail className="text-red-700" size={22} />
 
                 <div className="flex-1">
@@ -369,7 +519,7 @@ export default function Profile() {
                       onChange={handleChange}
                       required
                       placeholder="Enter your email"
-                      className="w-[500px] rounded-lg border px-4 py-3 text-gray-900 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                      className="w-[500px] rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
                     />
                   ) : (
                     <p className="font-semibold text-gray-900">
@@ -380,7 +530,7 @@ export default function Profile() {
               </div>
 
               {/* ROLE */}
-              <div className=" w-19 flex items-center gap-4 rounded-xl p-5">
+              <div className="flex items-center gap-4 rounded-xl p-5">
                 <ShieldCheck className="text-red-700" size={22} />
 
                 <div>
@@ -394,7 +544,6 @@ export default function Profile() {
             </div>
 
             {/* TOAST NOTIFICATION */}
-
             {toast.show && (
               <div
                 className={`fixed right-6 top-24 z-[9999] flex items-center gap-3 rounded-xl px-6 py-4 shadow-xl transition-all duration-300 ${
@@ -406,6 +555,7 @@ export default function Profile() {
                 <div className="text-sm font-semibold">{toast.message}</div>
 
                 <button
+                  type="button"
                   onClick={() =>
                     setToast({
                       show: false,
@@ -483,6 +633,7 @@ export default function Profile() {
               )}
             </div>
 
+            {/* PASSWORD FORM */}
             {isChangingPassword && (
               <form onSubmit={handlePasswordSubmit} className="mt-6 space-y-5">
                 <div>
@@ -498,7 +649,7 @@ export default function Profile() {
                     required
                     autoComplete="current-password"
                     placeholder="Enter current password"
-                    className=" rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                    className="rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
                   />
                 </div>
 
@@ -553,11 +704,13 @@ export default function Profile() {
                     disabled={loading}
                     onClick={() => {
                       setIsChangingPassword(false);
+
                       setPasswordData({
                         currentPassword: "",
                         newPassword: "",
                         confirmPassword: "",
                       });
+
                       setError("");
                     }}
                     className="flex items-center gap-2 rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 hover:bg-gray-100"
