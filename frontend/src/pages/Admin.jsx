@@ -36,6 +36,9 @@ export default function Admin() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [confirmStatus, setConfirmStatus] = useState(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
   const [confirmBike, setConfirmBike] = useState(null);
   const [deletingBike, setDeletingBike] = useState("");
   // Motorcycle search, filter and pagination
@@ -296,6 +299,7 @@ export default function Admin() {
 
   const status = async (id, value) => {
     try {
+      setUpdatingStatus(true);
       setMessage("Updating booking status...");
 
       const response = await api.patch(`/bookings/${id}/status`, {
@@ -304,11 +308,15 @@ export default function Admin() {
 
       setMessage(response.data.emailMessage || response.data.message);
 
+      setConfirmStatus(null);
+
       await load();
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Could not update booking status",
       );
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -779,6 +787,86 @@ export default function Admin() {
           </div>
         )}
 
+        {/* BOOKING STATUS CONFIRMATION CARD */}
+        {confirmStatus && (
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4"
+            onClick={() => {
+              if (!updatingStatus) setConfirmStatus(null);
+            }}
+          >
+            <div
+              className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Icon */}
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <CalendarDays size={28} />
+              </div>
+
+              {/* Heading */}
+              <h2 className="mt-4 text-center text-xl font-black text-neutral-900">
+                Confirm Booking Status?
+              </h2>
+
+              {/* Description */}
+              <p className="mt-2 text-center text-sm text-neutral-500">
+                Are you sure you want to change the booking status for{" "}
+                <span className="font-bold text-neutral-900">
+                  {confirmStatus.customerName}
+                </span>
+                ?
+              </p>
+
+              {/* Status Details */}
+              <div className="mt-5 rounded-xl bg-neutral-50 p-4 text-center">
+                <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                  Motorcycle
+                </p>
+
+                <p className="mt-1 font-bold text-neutral-900">
+                  {confirmStatus.bikeName}
+                </p>
+
+                <div className="mt-4 flex items-center justify-center gap-3">
+                  <span className="rounded-full bg-yellow-100 px-3 py-2 text-xs font-bold text-yellow-800">
+                    {confirmStatus.currentStatus}
+                  </span>
+
+                  <span className="text-neutral-400">→</span>
+
+                  <span className="rounded-full bg-red-100 px-3 py-2 text-xs font-bold text-red-700">
+                    {confirmStatus.newStatus}
+                  </span>
+                </div>
+              </div>
+
+              {/* YES / NO BUTTONS */}
+              <div className="mt-6 flex justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    status(confirmStatus.id, confirmStatus.newStatus)
+                  }
+                  disabled={updatingStatus}
+                  className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                >
+                  {updatingStatus ? "Updating..." : "Yes, Update"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmStatus(null)}
+                  disabled={updatingStatus}
+                  className="rounded-lg border border-neutral-300 px-5 py-2.5 text-sm font-bold text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50"
+                >
+                  No, Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Pagination Footer */}
         {filteredBikes.length > 0 && (
           <div className="mt-6 flex flex-col items-center justify-between gap-4 border-t border-neutral-100 pt-5 sm:flex-row">
@@ -860,11 +948,25 @@ export default function Admin() {
                 <select
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm"
                   value={b.status}
-                  onChange={(e) => status(b._id, e.target.value)}
+                  onChange={(e) => {
+                    const newStatus = e.target.value;
+
+                    if (newStatus === b.status) return;
+
+                    setConfirmStatus({
+                      id: b._id,
+                      bikeName: b.bike?.name || "Motorcycle",
+                      customerName: b.fullName,
+                      currentStatus: b.status,
+                      newStatus,
+                    });
+                  }}
                 >
                   {["Pending", "Confirmed", "Completed", "Cancelled"].map(
                     (x) => (
-                      <option key={x}>{x}</option>
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
                     ),
                   )}
                 </select>
