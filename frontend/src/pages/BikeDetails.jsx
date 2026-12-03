@@ -26,6 +26,7 @@ export default function BikeDetails() {
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  
 
   const [booking, setBooking] = useState({
     fullName: user?.name || "",
@@ -102,6 +103,12 @@ export default function BikeDetails() {
       return;
     }
 
+    // Validate exactly 10 digits
+    if (!/^[0-9]{10}$/.test(booking.phone)) {
+      setNotice("Please enter a valid 10-digit phone number.");
+      return;
+    }
+
     try {
       await api.post("/bookings", {
         ...booking,
@@ -145,17 +152,14 @@ export default function BikeDetails() {
       setNotice("success: Thank you for your review.");
     } catch (err) {
       setNotice(
-        err.response?.data?.message ||
-          "Please sign in to submit a review.",
+        err.response?.data?.message || "Please sign in to submit a review.",
       );
     }
   };
 
   if (error) {
     return (
-      <main className="mx-auto max-w-7xl px-5 py-20 text-red-700">
-        {error}
-      </main>
+      <main className="mx-auto max-w-7xl px-5 py-20 text-red-700">{error}</main>
     );
   }
 
@@ -175,11 +179,7 @@ export default function BikeDetails() {
 
   // Similar motorcycles from the same category
   const relatedBikes = similarBikes
-    .filter(
-      (item) =>
-        item._id !== bike._id &&
-        item.category === bike.category,
-    )
+    .filter((item) => item._id !== bike._id && item.category === bike.category)
     .slice(0, 3);
 
   // Technical specifications
@@ -195,13 +195,9 @@ export default function BikeDetails() {
     ["Weight", bike.specifications?.weight],
   ].filter((item) => item[1]);
 
-  const features = Array.isArray(bike.features)
-    ? bike.features
-    : [];
+  const features = Array.isArray(bike.features) ? bike.features : [];
 
-  const colors = Array.isArray(bike.colors)
-    ? bike.colors
-    : [];
+  const colors = Array.isArray(bike.colors) ? bike.colors : [];
 
   const includedItems = Array.isArray(bike.includedItems)
     ? bike.includedItems
@@ -209,7 +205,6 @@ export default function BikeDetails() {
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-12 sm:px-8">
-
       {/* Back Button */}
       <Link
         to="/"
@@ -221,7 +216,6 @@ export default function BikeDetails() {
 
       {/* Main Bike Details */}
       <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
-
         {/* Main Image */}
         <div>
           <div className="overflow-hidden rounded-3xl bg-stone-200">
@@ -270,9 +264,7 @@ export default function BikeDetails() {
             {bike.category}
           </p>
 
-          <h1 className="mt-3 text-4xl font-black sm:text-6xl">
-            {bike.name}
-          </h1>
+          <h1 className="mt-3 text-4xl font-black sm:text-6xl">{bike.name}</h1>
 
           <p className="mt-5 text-3xl font-black">
             ₹{Number(bike.price).toLocaleString("en-IN")}
@@ -288,13 +280,9 @@ export default function BikeDetails() {
           </p>
 
           <p className="mt-5 flex items-center gap-2 text-sm font-semibold">
-            <Star
-              size={16}
-              className="fill-amber-400 text-amber-400"
-            />
-
-            {bike.averageRating || "No ratings"} (
-            {bike.reviewCount || 0} reviews)
+            <Star size={16} className="fill-amber-400 text-amber-400" />
+            {bike.averageRating || "No ratings"} ({bike.reviewCount || 0}{" "}
+            reviews)
           </p>
 
           {/* Stock Information */}
@@ -316,9 +304,7 @@ export default function BikeDetails() {
       {notice && (
         <div
           className={`fixed right-5 top-24 z-[9999] flex items-center gap-3 rounded-xl px-6 py-4 text-sm font-semibold text-white shadow-2xl animate-in slide-in-from-right duration-300 ${
-            notice.startsWith("success:")
-              ? "bg-green-600"
-              : "bg-red-600"
+            notice.startsWith("success:") ? "bg-green-600" : "bg-red-600"
           }`}
         >
           <span className="text-lg">
@@ -343,9 +329,7 @@ export default function BikeDetails() {
             <CheckCircle className="text-red-700" size={25} />
 
             <div>
-              <h2 className="text-3xl font-black">
-                Key Features
-              </h2>
+              <h2 className="text-3xl font-black">Key Features</h2>
 
               <p className="mt-1 text-sm text-neutral-500">
                 Explore the highlights of this motorcycle.
@@ -359,14 +343,9 @@ export default function BikeDetails() {
                 key={`${feature}-${index}`}
                 className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-5"
               >
-                <CheckCircle
-                  size={20}
-                  className="shrink-0 text-green-600"
-                />
+                <CheckCircle size={20} className="shrink-0 text-green-600" />
 
-                <p className="text-sm font-semibold">
-                  {feature}
-                </p>
+                <p className="text-sm font-semibold">{feature}</p>
               </div>
             ))}
           </div>
@@ -380,9 +359,7 @@ export default function BikeDetails() {
             <Palette className="text-red-700" size={25} />
 
             <div>
-              <h2 className="text-3xl font-black">
-                Available Colours
-              </h2>
+              <h2 className="text-3xl font-black">Available Colours</h2>
 
               <p className="mt-1 text-sm text-neutral-500">
                 Choose your favourite colour.
@@ -410,9 +387,7 @@ export default function BikeDetails() {
             <Package className="text-red-700" size={25} />
 
             <div>
-              <h2 className="text-3xl font-black">
-                What's Included?
-              </h2>
+              <h2 className="text-3xl font-black">What's Included?</h2>
 
               <p className="mt-1 text-sm text-neutral-500">
                 Items included with this motorcycle.
@@ -426,14 +401,9 @@ export default function BikeDetails() {
                 key={`${item}-${index}`}
                 className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-5"
               >
-                <CheckCircle
-                  size={20}
-                  className="shrink-0 text-green-600"
-                />
+                <CheckCircle size={20} className="shrink-0 text-green-600" />
 
-                <p className="text-sm font-semibold">
-                  {item}
-                </p>
+                <p className="text-sm font-semibold">{item}</p>
               </div>
             ))}
           </div>
@@ -447,9 +417,7 @@ export default function BikeDetails() {
             <Bike className="text-red-700" size={25} />
 
             <div>
-              <h2 className="text-3xl font-black">
-                Similar Motorcycles
-              </h2>
+              <h2 className="text-3xl font-black">Similar Motorcycles</h2>
 
               <p className="mt-1 text-sm text-neutral-500">
                 Explore more motorcycles in the same category.
@@ -477,9 +445,7 @@ export default function BikeDetails() {
                     {item.category}
                   </p>
 
-                  <h3 className="mt-2 text-xl font-black">
-                    {item.name}
-                  </h3>
+                  <h3 className="mt-2 text-xl font-black">{item.name}</h3>
 
                   <p className="mt-2 text-sm text-neutral-500">
                     Engine: {item.engine}
@@ -501,12 +467,9 @@ export default function BikeDetails() {
 
       {/* Test Ride and Reviews */}
       <div className="mt-16 grid gap-8 lg:grid-cols-2">
-
         {/* Test Ride Form */}
         <section className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="text-2xl font-black">
-            Book a test ride
-          </h2>
+          <h2 className="text-2xl font-black">Book a test ride</h2>
 
           <p className="mt-2 text-sm text-neutral-500">
             Choose a preferred date. Our showroom team can confirm your request.
@@ -528,14 +491,20 @@ export default function BikeDetails() {
 
             <input
               className={input}
-              placeholder="Phone number"
+              type="tel"
+              inputMode="numeric"
+              placeholder="Enter 10-digit phone number"
               required
-              pattern="[0-9+ -]{8,15}"
+              pattern="[0-9]{10}"
+              minLength={10}
+              maxLength={10}
+              autoComplete="tel"
+              title="Please enter exactly 10 digits"
               value={booking.phone}
               onChange={(e) =>
                 setBooking({
                   ...booking,
-                  phone: e.target.value,
+                  phone: e.target.value.replace(/\D/g, "").slice(0, 10),
                 })
               }
             />
@@ -590,9 +559,7 @@ export default function BikeDetails() {
 
         {/* Rider Reviews */}
         <section className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="text-2xl font-black">
-            Rider reviews
-          </h2>
+          <h2 className="text-2xl font-black">Rider reviews</h2>
 
           {user ? (
             <form onSubmit={submitReview} className="mt-5 space-y-3">
@@ -648,9 +615,7 @@ export default function BikeDetails() {
                   className="border-t border-neutral-100 pt-4"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="font-bold">
-                      {r.user?.name || "Rider"}
-                    </p>
+                    <p className="font-bold">{r.user?.name || "Rider"}</p>
 
                     <p className="text-sm text-amber-500">
                       {"★".repeat(r.rating)}
