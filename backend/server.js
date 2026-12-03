@@ -1,3 +1,4 @@
+import "dotenv/config";
 
 import express from "express";
 import mongoose from "mongoose";
@@ -10,87 +11,87 @@ import bikeRoutes from "./src/routes/bikeRoutes.js";
 import bookingRoutes from "./src/routes/bookingRoutes.js";
 import reviewRoutes from "./src/routes/reviewRoutes.js";
 
-
-import dotenv from "dotenv";
-import path from "path";
-
-// Load environment variables first
-dotenv.config({
-  path: path.resolve(process.cwd(), ".env"),
-});
-
-
 const app = express();
 
+// Security
 app.use(helmet());
 
+// Rate Limiting
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 300,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-  }),
+  })
 );
 
-// app.use(
-//   cors({
-//     origin: process.env.CLIENT_URL || "http://localhost:5173",
-//   }),
-// );
-
-
-// app.use(
-//   cors({
-//     origin: [
-//       "http://localhost:5173",
-//       "http://localhost:5174",
-//     ],
-//     credentials: true,
-//   }),
-// );
-
-
-
-const allowedOrigins = process.env.CLIENT_URL
-  .split(",")
-  .map((url) => url.trim());
+// CORS Configuration
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  ...(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean),
+];
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     credentials: true,
-  }),
+  })
 );
 
-
+// Middleware
 app.use(express.json());
 
+// Health Check
+app.get("/", (req, res) => {
+  res.json({
+    message: "Royal Enfield API is running successfully",
+  });
+});
+
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/bikes", bikeRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/reviews", reviewRoutes);
 
+// Error Handler
 app.use((err, req, res, next) => {
-  console.error(err);
+  console.error("Server Error:", err);
 
   res.status(err.status || 500).json({
     message: err.message || "Server error",
   });
 });
 
+// Port
 const PORT = process.env.PORT || 5000;
 
+// MongoDB Connection
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
-    console.log("MongoDB connected");
+    console.log("MongoDB connected successfully");
 
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`API running on port ${PORT}`);
     });
   })
   .catch((error) => {
-    console.error("MongoDB connection failed:", error.message);
+    console.error(
+      "MongoDB connection failed:",
+      error.message
+    );
+
     process.exit(1);
   });
