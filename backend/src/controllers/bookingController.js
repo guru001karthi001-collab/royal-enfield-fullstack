@@ -140,7 +140,6 @@ export async function updateBookingStatus(req, res, next) {
       });
     }
 
-    // Find existing booking
     const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
@@ -156,42 +155,34 @@ export async function updateBookingStatus(req, res, next) {
     booking.status = newStatus;
     await booking.save();
 
-    // Populate customer and motorcycle details
+    // Populate customer and bike
     await booking.populate("user", "name email");
     await booking.populate("bike", "name image");
 
     let emailSent = false;
     let emailMessage = "";
 
-    // Send email only when the status actually changes
-    // Pending status does not trigger an email
-    const shouldSendEmail =
-      previousStatus !== newStatus &&
-      ["Confirmed", "Completed", "Cancelled"].includes(newStatus);
-
-    if (shouldSendEmail) {
+    // Send email whenever status changes
+    if (previousStatus !== newStatus) {
       try {
         const emailInfo = await sendBookingStatusEmail(booking);
 
         emailSent = Boolean(emailInfo);
-        emailMessage = emailSent
-          ? "Customer notification email sent successfully."
-          : "Booking updated, but no email was sent.";
 
-        if (emailInfo) {
-        }
+        emailMessage = emailSent
+          ? `Email successfully sent to ${booking.user.email}`
+          : "Email was not sent";
       } catch (emailError) {
-        emailMessage = "Booking status updated, but email could not be sent.";
+        console.error("BOOKING EMAIL ERROR:", emailError);
+
+        emailMessage =
+          "Booking updated, but email failed: " + emailError.message;
       }
     } else {
-      emailMessage =
-        previousStatus === newStatus
-          ? "Status unchanged. No email sent."
-          : "No email notification required for this status.";
+      emailMessage = "Status unchanged. No email sent.";
     }
 
     return res.status(200).json({
-      controllerVersion: "latest-booking-controller",
       message: "Booking status updated successfully",
       booking,
       emailSent,
