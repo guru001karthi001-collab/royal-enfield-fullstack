@@ -157,7 +157,7 @@ export async function updateBookingStatus(req, res, next) {
 
     // Populate customer and bike
     await booking.populate("user", "name email");
-    await booking.populate("bike", "name image");
+    await booking.populate("bike", "name image"); 
 
     // Respond immediately without waiting for email
     res.status(200).json({
