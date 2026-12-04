@@ -159,36 +159,32 @@ export async function updateBookingStatus(req, res, next) {
     await booking.populate("user", "name email");
     await booking.populate("bike", "name image");
 
-    let emailSent = false;
-    let emailMessage = "";
-
-    // Send email whenever status changes
-    if (previousStatus !== newStatus) {
-      try {
-        const emailInfo = await sendBookingStatusEmail(booking);
-
-        emailSent = Boolean(emailInfo);
-
-        emailMessage = emailSent
-          ? `Email successfully sent to ${booking.user.email}`
-          : "Email was not sent";
-      } catch (emailError) {
-        console.error("BOOKING EMAIL ERROR:", emailError);
-
-        emailMessage =
-          "Booking updated, but email failed: " + emailError.message;
-      }
-    } else {
-      emailMessage = "Status unchanged. No email sent.";
-    }
-
-    return res.status(200).json({
+    // Respond immediately without waiting for email
+    res.status(200).json({
       message: "Booking status updated successfully",
       booking,
-      emailSent,
-      emailMessage,
+      emailSent: false,
+      emailMessage:
+        previousStatus !== newStatus
+          ? "Booking updated. Email delivery is processing."
+          : "Status unchanged. No email sent.",
     });
+
+    // Send email in the background
+    if (previousStatus !== newStatus) {
+      setImmediate(async () => {
+        try {
+          const emailInfo = await sendBookingStatusEmail(booking);
+
+          console.log("Booking status email sent:", emailInfo.messageId);
+        } catch (emailError) {
+          console.error("BOOKING EMAIL ERROR:", emailError.message);
+        }
+      });
+    }
   } catch (error) {
-    next(error);
+    if (!res.headersSent) {
+      next(error);
+    }
   }
 }
